@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Infinity WiFi Dashboard</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <main class="dashboard">
+    <header>
+      <div>
+        <p class="eyebrow">ADMIN DASHBOARD</p>
+        <h1>Infinity WiFi</h1>
+      </div>
+      <button id="refresh">Refresh</button>
+    </header>
+
+    <section class="key-box">
+      <input id="adminKey" type="password" placeholder="ADMIN_KEY লিখুন">
+      <button id="load">Load Dashboard</button>
+    </section>
+
+    <section id="stats" class="stats hidden">
+      <article><span>Verified</span><strong id="verified">0</strong></article>
+      <article><span>Access Granted</span><strong id="granted">0</strong></article>
+      <article><span>Rejected</span><strong id="rejected">0</strong></article>
+    </section>
+
+    <section id="events" class="events hidden">
+      <h2>Recent Activity</h2>
+      <div id="eventList"></div>
+    </section>
+
+    <p id="message"></p>
+  </main>
+</body>
+</html>

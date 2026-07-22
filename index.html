@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07111f">
+  <title>Infinity WiFi</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <section class="card">
+      <div class="wifi-icon" aria-hidden="true">◔</div>
+      <h1>Infinity WiFi</h1>
+      <p class="subtitle">Free Internet Access</p>
+      <p class="duration">10 Minutes</p>
+
+      <button id="scanButton" class="primary" type="button">
+        <span aria-hidden="true">📷</span>
+        Scan QR
+      </button>
+
+      <div id="cameraPanel" class="camera-panel hidden">
+        <div id="reader"></div>
+        <button id="cancelButton" class="secondary" type="button">Cancel</button>
+      </div>
+
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+
+      <p class="hint">
+        দোকানে ঝুলানো QR কোডটি সরাসরি ক্যামেরা দিয়ে স্ক্যান করুন।
+      </p>
+    </section>
+  </main>
+
+  <form id="hotspotForm" method="post" class="hidden">
+    <input id="username" name="username" type="hidden">
+    <input id="password" name="password" type="hidden">
+    <input id="dst" name="dst" type="hidden">
+    <input name="popup" type="hidden" value="true">
+  </form>
+</body>
+</html>

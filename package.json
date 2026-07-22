@@ -1,6 +1,6 @@
 {
   "name": "infinity-wifi-access",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Infinity WiFi QR access system for MikroTik Hotspot",
   "main": "server.js",

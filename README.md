@@ -1,18 +1,15 @@
-# Infinity WiFi Access V2
+# Infinity WiFi Access Final
+
+এই সংস্করণে সব web file root folder-এ রাখা হয়েছে, যাতে GitHub browser upload-এ folder বাদ না পড়ে।
+
+## GitHub upload
+
+ZIP extract করার পরে সব ফাইল একসাথে repository-তে upload করুন।
 
 ## Render
 
-Build command:
-
-```text
-npm install
-```
-
-Start command:
-
-```text
-npm start
-```
+- Build command: `npm install`
+- Start command: `npm start`
 
 Environment variables:
 
@@ -21,29 +18,27 @@ Environment variables:
 - `HOTSPOT_PASSWORD`
 - `ADMIN_KEY`
 
-Dashboard:
+## Test URLs
 
-```text
-https://infinity-wifi-access.onrender.com/admin
-```
+- Home: `https://infinity-wifi-access.onrender.com/`
+- Health: `https://infinity-wifi-access.onrender.com/health`
+- Admin: `https://infinity-wifi-access.onrender.com/admin`
 
 ## MikroTik
 
-1. Hotspot User Profile: `Session Timeout = 00:10:00`
-2. `Add MAC Cookie` বন্ধ
-3. Server Profile > Login:
-   - `HTTP PAP` চালু
-   - `Cookie`, `MAC Cookie`, `Trial` বন্ধ
-4. Walled Garden-এ allow:
+1. `hotspot-login.html` ফাইলটির নাম বদলে `login.html` করুন।
+2. MikroTik Files > hotspot folder-এর পুরোনো `login.html` backup রাখুন।
+3. নতুন `login.html` upload করুন।
+4. Server Profile > Login By:
+   - HTTP PAP চালু
+   - Cookie, MAC Cookie, Trial বন্ধ
+5. User Profile:
+   - Session Timeout `00:10:00`
+   - Add MAC Cookie বন্ধ
+6. Walled Garden-এ allow করুন:
    - `infinity-wifi-access.onrender.com`
    - `unpkg.com`
-5. `hotspot/login.html` MikroTik-এর `hotspot` folder-এ replace করুন।
 
-## বাস্তব নিরাপত্তা সীমাবদ্ধতা
+## QR text
 
-এই deployable সংস্করণ shared Hotspot user ব্যবহার করে। Render থেকে সরাসরি RouterOS API চালাতে হলে
-router-কে Render server থেকে নিরাপদভাবে পৌঁছানো যেতে হবে—যেমন VPN, public routable IP, বা নিরাপদ tunnel।
-RouterOS API সরাসরি Internet-এ খুলে দেওয়া উচিত নয়।
-
-স্থায়ী QR-এর ছবি তুলে অন্য স্ক্রিনে দেখিয়ে live camera দিয়ে scan করা প্রযুক্তিগতভাবে সম্ভব।
-এটি আটকাতে rotating QR বা দোকানের local presence verification দরকার।
+QR-এর ভেতরে Render-এর `QR_SECRET` value-টাই থাকবে।

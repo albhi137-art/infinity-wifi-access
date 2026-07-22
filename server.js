@@ -11,11 +11,9 @@ const QR_SECRET = process.env.QR_SECRET || "INFINITY_WIFI_2026_A7X9K2";
 const HOTSPOT_USER = process.env.HOTSPOT_USER || "test";
 const HOTSPOT_PASSWORD = process.env.HOTSPOT_PASSWORD || "123456";
 const ADMIN_KEY = process.env.ADMIN_KEY || "change-this-admin-key";
-const TOKEN_TTL_SECONDS = 90;
+const TOKEN_TTL_MS = 90 * 1000;
 
-const dataDir = path.join(__dirname, "data");
-const logFile = path.join(dataDir, "events.jsonl");
-fs.mkdirSync(dataDir, { recursive: true });
+const LOG_FILE = path.join(__dirname, "events.jsonl");
 
 app.use(helmet({
   contentSecurityPolicy: false,
@@ -23,65 +21,71 @@ app.use(helmet({
 }));
 app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: false }));
-app.use(express.static(path.join(__dirname, "public")));
 
-function safeText(value, max = 300) {
+app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.get("/style.css", (_req, res) => res.sendFile(path.join(__dirname, "style.css")));
+app.get("/app.js", (_req, res) => res.sendFile(path.join(__dirname, "app.js")));
+app.get("/admin", (_req, res) => res.sendFile(path.join(__dirname, "admin.html")));
+app.get("/admin.css", (_req, res) => res.sendFile(path.join(__dirname, "admin.css")));
+app.get("/admin.js", (_req, res) => res.sendFile(path.join(__dirname, "admin.js")));
+
+app.get("/health", (_req, res) => {
+  res.json({ ok: true, version: "3.0.0" });
+});
+
+function clean(value, max = 500) {
   return String(value || "").slice(0, max);
 }
 
-function writeEvent(type, req, extra = {}) {
-  const event = {
+function logEvent(type, req, extra = {}) {
+  const row = {
     type,
     at: new Date().toISOString(),
-    ip: safeText(req.headers["x-forwarded-for"] || req.socket.remoteAddress, 120),
-    userAgent: safeText(req.headers["user-agent"], 300),
+    ip: clean(req.headers["x-forwarded-for"] || req.socket.remoteAddress, 120),
+    userAgent: clean(req.headers["user-agent"], 300),
     ...extra
   };
-
-  fs.appendFile(logFile, JSON.stringify(event) + "\n", () => {});
+  fs.appendFile(LOG_FILE, JSON.stringify(row) + "\n", () => {});
 }
 
-function createSignedTicket(payload) {
+function sign(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const signature = crypto
     .createHmac("sha256", QR_SECRET)
     .update(body)
     .digest("base64url");
-
   return `${body}.${signature}`;
 }
 
-function verifySignedTicket(ticket) {
-  const [body, signature] = String(ticket || "").split(".");
-  if (!body || !signature) return null;
+function verify(ticket) {
+  try {
+    const [body, signature] = String(ticket || "").split(".");
+    if (!body || !signature) return null;
 
-  const expected = crypto
-    .createHmac("sha256", QR_SECRET)
-    .update(body)
-    .digest("base64url");
+    const expected = crypto
+      .createHmac("sha256", QR_SECRET)
+      .update(body)
+      .digest("base64url");
 
-  const left = Buffer.from(signature);
-  const right = Buffer.from(expected);
-  if (left.length !== right.length || !crypto.timingSafeEqual(left, right)) {
+    const a = Buffer.from(signature);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    if (!payload.exp || Date.now() > payload.exp) return null;
+    return payload;
+  } catch {
     return null;
   }
-
-  const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
-  if (!payload.exp || Date.now() > payload.exp) return null;
-  return payload;
 }
 
-app.get("/health", (_req, res) => {
-  res.json({ ok: true, version: "2.0.0" });
-});
-
 app.post("/api/scan", (req, res) => {
-  const code = safeText(req.body?.code, 300);
-  const loginUrl = safeText(req.body?.loginUrl, 700);
-  const dst = safeText(req.body?.dst || "http://neverssl.com/", 700);
+  const code = clean(req.body?.code, 300);
+  const loginUrl = clean(req.body?.loginUrl, 800);
+  const dst = clean(req.body?.dst || "http://neverssl.com/", 800);
 
   if (code !== QR_SECRET) {
-    writeEvent("scan_rejected", req);
+    logEvent("scan_rejected", req);
     return res.status(401).json({ ok: false, message: "Invalid QR" });
   }
 
@@ -89,26 +93,26 @@ app.post("/api/scan", (req, res) => {
     return res.status(400).json({ ok: false, message: "Missing hotspot login URL" });
   }
 
-  const ticket = createSignedTicket({
+  const ticket = sign({
     loginUrl,
     dst,
-    exp: Date.now() + TOKEN_TTL_SECONDS * 1000,
+    exp: Date.now() + TOKEN_TTL_MS,
     nonce: crypto.randomUUID()
   });
 
-  writeEvent("scan_verified", req);
+  logEvent("scan_verified", req);
   res.json({ ok: true, ticket });
 });
 
 app.post("/api/access", (req, res) => {
-  const payload = verifySignedTicket(req.body?.ticket);
+  const payload = verify(req.body?.ticket);
 
   if (!payload) {
-    writeEvent("ticket_rejected", req);
-    return res.status(401).json({ ok: false, message: "Ticket expired or invalid" });
+    logEvent("ticket_rejected", req);
+    return res.status(401).json({ ok: false, message: "Expired or invalid ticket" });
   }
 
-  writeEvent("access_granted", req, { dst: safeText(payload.dst, 250) });
+  logEvent("access_granted", req, { dst: clean(payload.dst, 250) });
 
   res.json({
     ok: true,
@@ -126,15 +130,15 @@ app.get("/api/admin/stats", (req, res) => {
 
   let rows = [];
   try {
-    rows = fs.readFileSync(logFile, "utf8")
+    rows = fs.readFileSync(LOG_FILE, "utf8")
       .split("\n")
       .filter(Boolean)
       .slice(-500)
       .map(line => JSON.parse(line));
-  } catch (_) {}
+  } catch {}
 
   const today = new Date().toISOString().slice(0, 10);
-  const todayRows = rows.filter(row => row.at?.startsWith(today));
+  const todayRows = rows.filter(x => x.at?.startsWith(today));
 
   res.json({
     ok: true,
@@ -147,10 +151,10 @@ app.get("/api/admin/stats", (req, res) => {
   });
 });
 
-app.get("/admin", (_req, res) => {
-  res.sendFile(path.join(__dirname, "public", "admin.html"));
+app.use((_req, res) => {
+  res.status(404).send("Page not found");
 });
 
 app.listen(PORT, () => {
-  console.log(`Infinity WiFi V2 running on port ${PORT}`);
+  console.log(`Infinity WiFi Final running on port ${PORT}`);
 });
