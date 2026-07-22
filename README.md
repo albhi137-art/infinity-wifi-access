@@ -1,29 +1,49 @@
-# Infinity WiFi Access
+# Infinity WiFi Access V2
 
-MikroTik Hotspot-এর জন্য live-camera QR scanner।
+## Render
 
-## Render settings
+Build command:
 
-- Build command: `npm install`
-- Start command: `npm start`
+```text
+npm install
+```
+
+Start command:
+
+```text
+npm start
+```
 
 Environment variables:
 
-- `QR_SECRET` = দোকানের স্থায়ী QR-এর secret text
-- `HOTSPOT_USER` = MikroTik Hotspot user
-- `HOTSPOT_PASSWORD` = MikroTik Hotspot password
+- `QR_SECRET`
+- `HOTSPOT_USER`
+- `HOTSPOT_PASSWORD`
+- `ADMIN_KEY`
+
+Dashboard:
+
+```text
+https://infinity-wifi-access.onrender.com/admin
+```
 
 ## MikroTik
 
-1. Hotspot user profile-এ Session Timeout `00:10:00`
-2. Server Profile > Login By-এ `HTTP PAP` চালু করুন
-3. `Cookie`, `MAC Cookie`, `Trial` বন্ধ রাখুন
-4. Render domain এবং `unpkg.com` Walled Garden-এ allow করুন
-5. `hotspot/login.html`-এর `YOUR-RENDER-SERVICE` বদলে আপনার Render service domain দিন
-6. পরিবর্তিত `login.html` MikroTik-এর `hotspot` folder-এ upload করুন
+1. Hotspot User Profile: `Session Timeout = 00:10:00`
+2. `Add MAC Cookie` বন্ধ
+3. Server Profile > Login:
+   - `HTTP PAP` চালু
+   - `Cookie`, `MAC Cookie`, `Trial` বন্ধ
+4. Walled Garden-এ allow:
+   - `infinity-wifi-access.onrender.com`
+   - `unpkg.com`
+5. `hotspot/login.html` MikroTik-এর `hotspot` folder-এ replace করুন।
 
-## গুরুত্বপূর্ণ সীমাবদ্ধতা
+## বাস্তব নিরাপত্তা সীমাবদ্ধতা
 
-এই সহজ সংস্করণে shared Hotspot username/password server response দিয়ে browser-এ পাঠানো হয়।
-এটি ছোট দোকানের জন্য কাজ করবে, কিন্তু উচ্চ নিরাপত্তার সমাধান নয়।
-পরের উন্নত সংস্করণে RouterOS API/VPN বা একবার ব্যবহারযোগ্য credential ব্যবহার করা উচিত।
+এই deployable সংস্করণ shared Hotspot user ব্যবহার করে। Render থেকে সরাসরি RouterOS API চালাতে হলে
+router-কে Render server থেকে নিরাপদভাবে পৌঁছানো যেতে হবে—যেমন VPN, public routable IP, বা নিরাপদ tunnel।
+RouterOS API সরাসরি Internet-এ খুলে দেওয়া উচিত নয়।
+
+স্থায়ী QR-এর ছবি তুলে অন্য স্ক্রিনে দেখিয়ে live camera দিয়ে scan করা প্রযুক্তিগতভাবে সম্ভব।
+এটি আটকাতে rotating QR বা দোকানের local presence verification দরকার।

@@ -1,8 +1,8 @@
 {
   "name": "infinity-wifi-access",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Infinity WiFi camera-only QR access page for MikroTik Hotspot",
+  "description": "Infinity WiFi QR access system for MikroTik Hotspot",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
